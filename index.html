@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Language Voice Response Survey</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .question-container {
+            background-color: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h2 {
+            color: #333;
+            line-height: 1.5;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        #exportBtn {
+            background-color: #2196F3;
+        }
+        #exportBtn:hover {
+            background-color: #1976D2;
+        }
+        select {
+            padding: 8px 12px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+            font-size: 14px;
+            margin-right: 10px;
+        }
+        .answer {
+            margin-top: 15px;
+            padding: 10px;
+            background-color: #e8f5e8;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Multi-Language Voice Response Survey</h1>
+    
+    <div class="question-container">
+        <h2>1. Please use in your mother tongue, Bahasa or Filipino to describe your latest job role , job content, job duty , job routine from morning to night in details， more details better you can use your mother tongue .</h2>
+        <select id="lang1">
+            <option value="en-US">English</option>
+            <option value="tl-PH">Filipino (Tagalog)</option>
+            <option value="id-ID">Indonesian (Bahasa)</option>
+        </select>
+        <button onclick="startRecording(1)">Record Voice Answer</button>
+        <div id="answer1" class="answer"></div>
+    </div>
+    
+    <div class="question-container">
+        <h2>2. What do you like about your job?</h2>
+        <select id="lang2">
+            <option value="en-US">English</option>
+            <option value="tl-PH">Filipino (Tagalog)</option>
+            <option value="id-ID">Indonesian (Bahasa)</option>
+        </select>
+        <button onclick="startRecording(2)">Record Voice Answer</button>
+        <div id="answer2" class="answer"></div>
+    </div>
+    
+    <div class="question-container">
+        <h2>3. What part of your job you do not like?</h2>
+        <select id="lang3">
+            <option value="en-US">English</option>
+            <option value="tl-PH">Filipino (Tagalog)</option>
+            <option value="id-ID">Indonesian (Bahasa)</option>
+        </select>
+        <button onclick="startRecording(3)">Record Voice Answer</button>
+        <div id="answer3" class="answer"></div>
+    </div>
+
+    <button id="exportBtn" onclick="exportToPDF()">Generate PDF of All Answers</button>
+
+    <script>
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const recognition = new SpeechRecognition();
+        const { jsPDF } = window.jspdf;
+
+        recognition.continuous = false;
+        recognition.interimResults = false;
+
+        let currentQuestion = 0;
+
+        function startRecording(questionNumber) {
+            currentQuestion = questionNumber;
+            const selectedLanguage = document.getElementById(`lang${questionNumber}`).value;
+            recognition.lang = selectedLanguage;
+            recognition.start();
+        }
+
+        recognition.onresult = function(event) {
+            const transcript = event.results[0][0].transcript;
+            document.getElementById(`answer${currentQuestion}`).innerHTML = `<strong>Your answer:</strong> ${transcript}`;
+        };
+
+        recognition.onerror = function(event) {
+            console.error('Speech recognition error:', event.error);
+        };
+
+        function exportToPDF() {
+            const doc = new jsPDF();
+            doc.setFontSize(16);
+            doc.text('Multi-Language Voice Survey Results', 10, 10);
+            doc.setFontSize(12);
+            doc.text(`Generated on: ${new Date().toLocaleString()}`, 10, 25);
+
+            let yPos = 40;
+            const lineHeight = 12;
+
+            const questions = [
+                '1. Please use in your mother tongue, Bahasa or Filipino to describe your latest job role , job content, job duty , job routine from morning to night in details， more details better you can use your mother tongue .',
+                '2. What do you like about your job?',
+                '3. What part of your job you do not like?'
+            ];
+
+            for (let i = 1; i <= 3; i++) {
+                const answerElement = document.getElementById(`answer${i}`);
+                const answerText = answerElement.textContent.replace('Your answer: ', '') || 'No answer recorded';
+                const selectedLanguage = document.getElementById(`lang${i}`).options[document.getElementById(`lang${i}`).selectedIndex].text;
+
+                doc.setFont("helvetica", "bold");
+                doc.text(questions[i-1], 10, yPos, { maxWidth: 180 });
+                yPos += lineHeight * Math.ceil(questions[i-1].length / 75);
+
+                doc.setFont("helvetica", "normal");
+                doc.text(`Language: ${selectedLanguage}`, 15, yPos);
+                yPos += lineHeight;
+
+                doc.text(`Answer: ${answerText}`, 15, yPos, { maxWidth: 180 });
+                yPos += lineHeight * Math.ceil(answerText.length / 75) + 8;
+            }
+
+            doc.save('voice_survey_results.pdf');
+        }
+    </script>
+</body>
+</html>
